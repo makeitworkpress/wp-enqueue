@@ -60,7 +60,7 @@ All scripts and styles are enqueued with a priority of 20, which is later as the
 
 Because these hooks are added when the class is constructed, create the instance before these hooks run, for example directly in your functions.php or plugin file.
 
-The script or style type is determined by the extension of the path of the source: a source ending with ``.js`` or ``.mjs`` (ignoring query strings and fragments) is a script, anything else is a style. If an asset has no source, such as when dequeueing, it is treated as a style unless ``'type' => 'script'`` is set. Assets that are not an array, or that do not have a (string) handle, are skipped.
+The script or style type is determined by the extension of the path of the source: a source ending with ``.js`` or ``.mjs`` (ignoring query strings and fragments) is a script, anything else is a style. When dequeueing or deregistering an asset without a source and without a ``'type'``, both the script and the style with that handle are dequeued or deregistered. Other assets without a source are treated as a style unless ``'type' => 'script'`` is set. Assets that are not an array, or that do not have a (string) handle, are skipped.
 
 ### Basic Properties
 The basic properties follow the definitions as set by WordPress.
@@ -93,7 +93,7 @@ You can add additional properties in your array which extend the functionality o
 The name for the object if you want to localize data to a script using wp_localize_script. This is the name of the JavaScript variable used.
 
 **localize (array)**
-The array with data which you want to have localized. The ``'name'`` property is required and is the name of the variable. Data is only localized for scripts, and only if both ``'name'`` and ``'localize'`` are not empty.
+The array with data which you want to have localized. The ``'name'`` property is required and is the name of the variable. Data is only localized for scripts that are enqueued or registered, and only if both ``'name'`` and ``'localize'`` are not empty.
 
 **bare (boolean)**
 If ``true``, the WordPress function for the action is called with the handle only, without the source, dependencies, version and footer or media arguments. Useful for enqueueing a script or style that is already registered. Defaults to ``false``.
@@ -107,12 +107,13 @@ Allows you to specifically define the context in which something needs to be enq
 **exclude (string|array)**
 Excludes an asset on certain pages. Only applies to the front-end, admin and both contexts.
 * Admin: an array with admin page hooks, such as ``array('edit.php', 'post.php')``, on which you want to exclude the enqueueing of admin scripts and styles. A single string is also accepted. Hooks are matched exactly.
-* Front-end: a single conditional function, such as ``'is_page'``, or an array with a conditional function and one argument for it, such as ``array('is_page', 'contact')``. The asset is excluded if the conditional returns true. Only one conditional is supported: in an array, the first item is the function and the second item its argument. A conditional that is not callable is considered as not met, so the asset is not excluded.
+* Front-end: a conditional function, such as ``'is_page'``, a conditional function with one argument, such as ``array('is_page', 'contact')``, or a list of conditionals, such as ``array('is_page', 'is_single')`` or ``array(array('is_page', 'contact'), 'is_home')``. The asset is excluded if one of the conditionals returns true.
+An array is read as a list if its first item is an array, or if all its items are callable functions. Otherwise, the first item is the function and the second item its argument. A conditional that is not callable is reported through ``_doing_it_wrong`` when ``WP_DEBUG`` is enabled, and ignored.
 
 **include (string|array)**
-Only enqueues an asset on certain pages. Accepts the same values as exclude: admin page hooks for the admin, or a single conditional function (optionally with one argument) for the front-end. The asset is only enqueued if the hook matches or the conditional returns true. For front-end assets, a conditional that is not callable is reported through ``_doing_it_wrong`` when ``WP_DEBUG`` is enabled, and the asset is not enqueued.
+Only enqueues an asset on certain pages. Accepts the same values as exclude: admin page hooks for the admin, or one or more conditionals for the front-end. The asset is only enqueued if the hook matches or one of the conditionals returns true. For front-end assets, a conditional that is not callable is reported through ``_doing_it_wrong`` when ``WP_DEBUG`` is enabled. If none of the conditionals is valid, the asset is not enqueued.
 
-For assets with the ``'both'`` context, the same include and exclude values are used on both sides: they are matched against the admin page hook in the admin, and called as a conditional on the front-end. Values that do not apply to a side are not reported. Note that an include that only contains admin page hooks therefore prevents the asset from loading on the front-end, and an include with a front-end conditional prevents it from loading in the admin.
+For assets with the ``'both'`` context, include and exclude may mix admin page hooks and front-end conditionals, such as ``array('edit.php', 'is_single')``. In the admin, only the admin page hooks are used, and on the front-end only the conditional functions. Values that do not apply to a side are ignored and not reported. If an include has no values for a side, the asset is not restricted on that side: an include with only admin page hooks still loads the asset everywhere on the front-end.
 
 ### Create instance
 Create a new instance of the WP_Enqueue class with your assets array as argument.
