@@ -2,7 +2,7 @@
 /**
  * Class wrapper for enqueing scripts and styles
  *
- * @author Make it WorkPress - https://michieltramper.com & https://www.makeitworkpress.com
+ * @author Make it WorkPress - https://makeitwork.press
  */
 namespace MakeitWorkPress\WP_Enqueue;
 
